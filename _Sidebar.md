@@ -11,5 +11,4 @@ Server
 - [Configuration](Configuration)
 - [Command List](Command-List)
 - [Internals](Internals)
-
 - [Upgrading](Upgrading)
