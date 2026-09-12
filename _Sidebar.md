@@ -9,6 +9,7 @@ Plugins
 
 Server
 - [Configuration](Configuration)
+- [Demo Recording and Streaming](Demo-Recording-and-Streaming)
 - [Command List](Command-List)
 - [Internals](Internals)
 - [Upgrading](Upgrading)
