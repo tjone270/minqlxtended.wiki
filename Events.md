@@ -70,6 +70,7 @@ is the round's duration in milliseconds. Its round number is the one `round_star
 | `set_configstring` | `(index, value)` |
 | `cvar_changed` | `(name, old_value, new_value)` |
 | `demo_finished` | `(client_id, path, size, discarded, failed)` |
+| `demo_flushed` | `(client_id, path, size, failed)` |
 | `unload` | `(plugin)` |
 
 `chat` comes from `G_Say`, so the message arrives exactly as the engine has it and cancelling
@@ -82,6 +83,10 @@ a `!command` typed into a tell answers whoever typed it.
 `demo_finished` carries a client id rather than a `Player`, because the player it recorded has
 usually left by then. `discarded` means the segment held nothing but a gamestate and was
 removed, so there is no file at `path`.
+
+`demo_flushed` answers `flush_demo()`. The first `size` bytes of `path`, the demo's `.part` file,
+are a whole demo you can cut. If the demo had closed by then, `path` is `None` and `failed` is
+true. See [Cutting demos](Demo-Recording-and-Streaming#cutting-demos).
 
 ### Votes
 

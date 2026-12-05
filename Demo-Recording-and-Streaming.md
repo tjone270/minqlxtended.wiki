@@ -59,7 +59,7 @@ The finished path is `<fs_homepath>/<sv_demoDir>/<name>.dm_91`, where `<name>` c
 | `%slot` | Client slot, always two digits |
 | `%name` | The player's name at the moment the demo opened |
 
-Any other `%` is copied through as written. The player name is reduced to letters, digits, `-` and `_`; spaces become underscores, colour codes are removed, and everything else is dropped. A name that survives as nothing becomes `x`.
+Any other `%` is copied through as written. In the player name, colour codes are removed and spaces become underscores. ASCII letters, digits, `-` and `_` are kept, as is anything outside ASCII except control characters and invisible or right-to-left marks. A name left empty becomes `x`.
 
 The default template produces names like `20260912-213145_slot03_Thomas.dm_91`.
 
@@ -136,6 +136,66 @@ The event fires even when no file was ever created, for instance when the path c
 
 Like every other event this runs on the game thread, so do the slow part in a worker.
 
+Cutting demos
+-------------
+A plugin can cut part of a demo into a new file. That's how you get one demo per match on a server that stays on one map: `map_restart` sends no gamestate, so a player's demo runs straight through every match.
+
+```python
+scan = minqlxtended.demo_scan(path)                      # a DemoScan
+minqlxtended.demo_cut(path, out_path, start_ms, end_ms)
+scan, rows = minqlxtended.demo_index(path)               # a row per snapshot
+```
+
+Times are server times in milliseconds, as `demo_scan()` reports them for the same file.
+
+To mark a moment in a player's demo, note `player.connection.netchan.outgoing_sequence`. Pass it to `demo_scan()` as `arm_seq` to get that moment's time back as `arm_ms`, and the time the match went live after it as `live_ms`. Pass it to `demo_cut()` as `start_seq` so the cut can't start earlier.
+
+To cut a demo that's still recording, call `player.flush_demo()`. `demo_flushed` then gives you the `.part` path and how many bytes of it are whole; pass that as `max_bytes`. If the demo has closed by the time you cut, the finished file is read instead.
+
+A minimal plugin that cuts each match out of its players' demos:
+
+```python
+import minqlxtended
+
+class match_cuts(minqlxtended.Plugin):
+    def __init__(self):
+        super().__init__()
+        self.marks = {}
+
+    @minqlxtended.hook("game_countdown")
+    def mark(self):
+        self.marks = {p.id: p.connection.netchan.outgoing_sequence for p in self.players()
+                      if p.team != "spectator" and p.demo_status.recording}
+
+    @minqlxtended.hook("game_end")
+    def flush(self, aborted):
+        for client_id in self.marks:
+            minqlxtended.flush_demo(client_id)
+
+    @minqlxtended.hook("demo_flushed")
+    def flushed(self, client_id, path, size, failed):
+        arm_seq = self.marks.pop(client_id, None)
+        if arm_seq is not None and not failed:
+            self.cut(path, size, arm_seq)
+
+    @minqlxtended.thread
+    def cut(self, path, size, arm_seq):
+        scan = minqlxtended.demo_scan(path, arm_seq, size)
+        if scan.gamestate_count == 1 and scan.clock_resets_since_arm == 0:
+            out = path.removesuffix(".dm_91.part") + "_match.dm_91"
+            minqlxtended.demo_cut(path, out, scan.arm_ms, scan.last_ms, arm_seq, size)
+```
+
+A player who leaves mid-match gets `demo_finished` instead. Cut theirs the same way, without `max_bytes`.
+
+For real use, load `match_demos` from [minqlxtended-plugins](https://github.com/tjone270/minqlxtended-plugins). It also handles joins, leaves, map changes and restarts, cuts every player's demo to the same window, and writes snapshot indexes.
+
+Before cutting, check that `gamestate_count` is `1`, since only a file's first gamestate can be cut, and that `clock_resets_since_arm` is `0`, since a cut across a backwards clock jump won't play back. Demos recorded with `sv_demoSkipMapLoad 1` pass both.
+
+`demo_scan()`, `demo_cut()` and `demo_index()` run on any thread and release the GIL. They raise `OSError` when a file can't be read or written, and a failed cut removes its output. `flush_demo()` must run on the game thread.
+
+`demo_index()` returns the `DemoScan` and one `(offset, time, length, delta)` row per snapshot. `offset` is the start of the message's 8-byte header and `length` the bytes after it. A `delta` of `0` is a full snapshot, the only kind a player can seek to.
+
 Live demo streaming
 ===================
 Streaming sends the same per-player blocks to a relay over one TCP connection. The relay can write them to `.dm_91` files as they arrive, or feed a client that shows the point of view live. Because the server does the copying, a viewer watching through a relay occupies no server slot and is invisible to the players.
@@ -174,6 +234,7 @@ Cvars
 | `sv_demoStreamResync` | `1` | Force a full snapshot to repair a point of view that lost blocks. |
 | `sv_demoStreamResyncPerFrame` | `1` | How many clients may be forced a full snapshot in one frame. Clamped to 1-64. |
 | `sv_demoStreaming` | `0` | Read-only, and sent to clients. See [Telling players](#telling-players). |
+| `sv_demoStreamKeyframeSec` | `0` | Seconds between forced full snapshots for each streamed player, so a relay can start a viewer straight away. `0` turns it off; otherwise clamped to 2-60. Each one briefly pauses that player and counts against `sv_demoStreamResyncPerFrame`. Needs `sv_demoStreamResync 1`. |
 
 Choosing which players to stream
 --------------------------------

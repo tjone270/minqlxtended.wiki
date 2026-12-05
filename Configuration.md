@@ -42,14 +42,23 @@ For plugin cvars see the
 A demo can be recorded per connected client. Segments are written under `fs_homepath` as
 `.dm_91`, carrying a `.part` name until finalised. Drive it per client from a plugin with
 `start_demo()`, `stop_demo()` and `demo_status()`, and hook [`demo_finished`](Events).
+Plugins can also [cut demos](Demo-Recording-and-Streaming#cutting-demos), even while they record.
 
 | Cvar | Default | Meaning |
 | --- | --- | --- |
 | `sv_demoRecord` | `0` | Record every connected client. `start_demo()`/`stop_demo()` override per client |
 | `sv_demoDir` | `demos` | Subdirectory under `fs_homepath` |
-| `sv_demoNameFormat` | `%date_slot%slot_%name` | `%date` is `YYYYMMDD-HHMMSS`, `%slot` the two-digit client slot, `%name` the player's name with colour codes and punctuation stripped |
+| `sv_demoNameFormat` | `%date_slot%slot_%name` | `%date` is `YYYYMMDD-HHMMSS`, `%slot` the two-digit client slot, and `%name` the player's name without colour codes, ASCII punctuation, control characters or invisible marks |
 | `sv_demoCleanupParts` | `1` | Delete leftover `.part` files at startup. Anything still `.part` is left over from a crash |
 | `sv_demoSkipMapLoad` | `1` | Leave out the empty snapshots a client is sent while it loads a new map, which are timed on the previous map's clock. Server commands sent meanwhile are kept. Applies to streamed points of view too. See [Map loads](Demo-Recording-and-Streaming#map-loads) |
+
+### Remote console
+
+| Cvar | Default | Meaning |
+| --- | --- | --- |
+| `sv_rconSendTimeout` | `1000` | Milliseconds the server waits to send a line to an rcon client before dropping it. `-1` waits forever, as the engine does by default, so an rcon client that vanishes hangs the server. `0` doesn't wait |
+
+Keep it well above your rcon round trip. The engine throws away the next command from a client it dropped.
 
 ### Reliable command guard
 
