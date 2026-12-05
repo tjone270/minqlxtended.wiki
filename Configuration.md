@@ -83,3 +83,20 @@ Red Rover is excluded, since it puts something else in the team column.
 | `qlx_scoreboardTrim` | `1` | Trim active. `0` restores original behaviour |
 | `qlx_scoreboardFullPerTeam` | `8` | Players per team keeping full stats. Clamped 0 to 64 |
 | `qlx_scoreboardLightPerTeam` | `12` | Players per team appearing at all. Those past `qlx_scoreboardFullPerTeam` keep score, ping and alive state and show zeroes for the rest. Clamped 0 to 64, and raised to `qlx_scoreboardFullPerTeam` if set lower |
+
+### Steam query limit
+
+Steam answers a server query (A2S_INFO, A2S_PLAYER, A2S_RULES) with a reply several times its
+size, so forged queries can bounce traffic off the server at someone else. These limits drop
+queries over a per-address rate and a server-wide one. Other packets aren't touched.
+
+A flood of forged queries can use up the server-wide limit, and the server may drop out of the
+browser until it stops.
+
+| Cvar | Default | Meaning |
+| --- | --- | --- |
+| `qlx_steamQueryRate` | `1` | Queries per second from one address. `0` turns the per-address limit off |
+| `qlx_steamQueryBurst` | `10` | Queries one address can send at once. `0` also turns the per-address limit off |
+| `qlx_steamQueryGlobalRate` | `10` | Queries per second from all addresses together. `0` turns it off |
+
+Changes take up to five seconds to apply.
