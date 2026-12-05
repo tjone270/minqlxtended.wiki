@@ -45,8 +45,9 @@ Cvars
 | `sv_demoDir` | `demos` | Output directory, relative to `fs_homepath`. Created if missing, including intermediate directories. |
 | `sv_demoNameFormat` | `%date_slot%slot_%name` | Filename template. See [Filenames](#filenames). |
 | `sv_demoCleanupParts` | `1` | At startup, delete leftover `.part` files under the output directory, skipping any modified in the last sixty seconds. Only consulted once per process. |
+| `sv_demoSkipMapLoad` | `1` | Leave out what a client is sent while it loads a new map. See [Map loads](#map-loads). Applies to streamed points of view too. |
 
-All four are `CVAR_ARCHIVE`, so they can go in `server.cfg` or on the command line with `+set`.
+All five are `CVAR_ARCHIVE`, so they can go in `server.cfg` or on the command line with `+set`.
 
 Filenames
 ---------
@@ -71,6 +72,16 @@ A `.part` file left on disk means that demo never finished. The usual cause is t
 Leaving `sv_demoCleanupParts` at `1` sweeps those away when the server next starts. The sweep descends up to eight levels below the output directory, because `sv_demoNameFormat` may contain a `/`, and it skips anything modified in the last sixty seconds so that a `.part` belonging to another server sharing the directory is left alone. Set it to `0` if you would rather keep them all for inspection.
 
 A demo that contains only a gamestate and no gameplay is deleted when it closes, so a player who connects and immediately leaves does not litter the directory.
+
+Map loads
+---------
+After a map change the server keeps sending each player snapshots while their client loads the new map. Those snapshots are empty, and until the client confirms it has the new gamestate they are timed on the previous map's clock. A demo that kept them would jump backwards a few seconds in, by however long the previous map ran, and some demo players then show a negative duration.
+
+With `sv_demoSkipMapLoad` at `1`, a demo keeps the gamestate and leaves out everything up to the first full snapshot on the new map's clock. Server commands sent during the load, such as chat and configstring updates, are written into the demo just before that snapshot, so the demo still has them. The same applies to a streamed point of view.
+
+A player on a slow connection can still be acknowledging one of the left-out snapshots just after the demo resumes, and the server would then send them changes against it that the demo cannot decode. minqlxtended sends that player full snapshots until they acknowledge one the demo kept, which takes about one round trip.
+
+Players who join mid-map are never sent the previous map's clock, so their demos are unaffected. Set the cvar to `0` to record the load as the engine sends it.
 
 Per-player control from Python
 ------------------------------

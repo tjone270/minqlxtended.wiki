@@ -49,6 +49,7 @@ A demo can be recorded per connected client. Segments are written under `fs_home
 | `sv_demoDir` | `demos` | Subdirectory under `fs_homepath` |
 | `sv_demoNameFormat` | `%date_slot%slot_%name` | `%date` is `YYYYMMDD-HHMMSS`, `%slot` the two-digit client slot, `%name` the player's name with colour codes and punctuation stripped |
 | `sv_demoCleanupParts` | `1` | Delete leftover `.part` files at startup. Anything still `.part` is left over from a crash |
+| `sv_demoSkipMapLoad` | `1` | Leave out the empty snapshots a client is sent while it loads a new map, which are timed on the previous map's clock. Server commands sent meanwhile are kept. Applies to streamed points of view too. See [Map loads](Demo-Recording-and-Streaming#map-loads) |
 
 ### Reliable command guard
 
