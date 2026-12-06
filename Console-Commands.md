@@ -64,9 +64,12 @@ Run these from the server console.
 
 | Command | Prints |
 | --- | --- |
+| `qlx_fps` | The real frame rate and what depends on it. See [Configuration](Configuration#running-above-40-fps) |
+| `qlx_input` | Each client's frame rate, clock, field of view, stalls and aim figures, counted from its commands. See [Configuration](Configuration#client-input-limits) |
 | `qlx_prof` | Frame cost per probe. See [Internals](Internals) |
 | `qlx_pyperf` | CPython perf trampoline state. See [Internals](Internals) |
 | `qlx_reliable` | How far behind each client is on its 64-slot reliable ring |
 | `qlx_scoreboard` | What the team scoreboard trim is holding back |
 
-`qlx_reliable reset` and `qlx_scoreboard reset` zero their counters.
+`qlx_fps set <rate>` changes `sv_fps`, which the engine's own `set` refuses. `qlx_fps reset`, `qlx_input reset`, `qlx_reliable reset` and `qlx_scoreboard reset` zero their counters. `qlx_scoreboard verify`
+prints the scoreboard widths expected for the players connected.
