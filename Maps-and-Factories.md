@@ -17,6 +17,34 @@ minqlxtended.map_supports_factory("overkill", "ctf")
 > **These can do disk I/O** on a cold or stale cache. Call them from a
 > `@minqlxtended.thread` worker.
 
+### Workshop maps
+
+Steam keeps every workshop item it has ever downloaded, including ones you dropped from the
+server's configuration long ago, and the engine will not mount those. The scan reads the file
+named by `sv_workshopFile` (one item id per line, looked for in `fs_homepath/baseq3` and then
+`fs_basepath/baseq3`) and reports a workshop map only when its item is in that file and has a
+directory on disk. A map it offers is one a map vote can load.
+
+The log says once what it found, and again when the answer changes: no file, a file with no
+ids, or ids with nothing downloaded. With `fs_skipWorkshop` set the engine mounts no workshop
+content and no workshop maps are reported.
+
+An item fetched at runtime with `steam_downloadugc` and never added to the file is mounted
+after the next filesystem restart and still does not show up here.
+
+### Sources
+
+`map_info(name).sources` lists every pk3 that carries the map, the one the engine uses first,
+as `MapSource` tuples:
+
+| Field | Is |
+| --- | --- |
+| `pk3_path` | The pk3 |
+| `workshop_id` | The workshop item it belongs to, or `None` |
+| `has_aas` | Whether the pk3 has the map's `.aas`, which bots need |
+| `has_levelshot` | Whether it has a levelshot for the map |
+| `has_preview` | Whether it has the map's `levelshots/preview/` thumbnail |
+
 ### Caching
 
 Results come from a cache that re-stats at most every 30 seconds and only re-reads a pk3 whose
