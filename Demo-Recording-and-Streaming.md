@@ -41,7 +41,7 @@ Cvars
 -----
 | Cvar | Default | Meaning |
 |---|---|---|
-| `sv_demoRecord` | `0` | `1` records every connected client. `0` records nobody, apart from players a plugin asks for explicitly. |
+| `sv_demoRecord` | `0` | `1` records every connected client. `2` also writes each one a `.ucmd_91` with every command the server ran for them, and `3` adds what each command did. See [Input Recording](Input-Recording). `0` records nobody, apart from players a plugin asks for explicitly. |
 | `sv_demoDir` | `demos` | Output directory, relative to `fs_homepath`. Created if missing, including intermediate directories. |
 | `sv_demoNameFormat` | `%date_slot%slot_%name` | Filename template. See [Filenames](#filenames). |
 | `sv_demoCleanupParts` | `1` | At startup, delete leftover `.part` files under the output directory, skipping any modified in the last sixty seconds. Only consulted once per process. |
