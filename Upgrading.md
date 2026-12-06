@@ -179,9 +179,16 @@ player.health = 100          # was set_health(player.id, 100)
 player.god = True            # was god(player.id, True)
 game.is_training_map = True  # was allow_single_player(True)
 
-minqlxtended.GameClient(n).ps.speed = 10000    # was set_speed(n, 10000)
+player.speed = 10000         # was set_speed(player.id, 10000)
+player.gravity = 100         # was set_gravity(player.id, 100)
+
 minqlxtended.GameClient(n).ps.stats[minqlxtended.StatIndex.ARMOR] = 200
 ```
+
+**`player.speed` and `player.gravity` now last.** `set_speed` and `set_gravity` wrote the
+playerState once and the game overwrote it before the player's next move, so neither did
+anything you could see. The two properties hold the value until the player disconnects or the
+map changes. If you assigned one and relied on it wearing off, assign `None` when you are done.
 
 Gone: `set_stats`, `set_position`, `set_velocity`, `noclip`, `god`, `notarget`, `set_flags`,
 `set_health`, `set_armor`, `set_speed`, `set_gravity`, `set_weapons`, `set_weapon`, `set_ammo`,

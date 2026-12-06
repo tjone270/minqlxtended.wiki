@@ -48,6 +48,12 @@ feature alone:
 | `MP_LockOrUnlockTeam` | `Game.lock`/`unlock`, leaving `match_state` readable |
 | `G_SpawnGEntityFromSpawnVars` | `spawn_entity()` |
 | `SV_LinkEntity`, `SV_UnlinkEntity` | `link_entity()`, `unlink_entity()` |
+| `Pmove` | `Player.speed_factor`, which then does nothing, and holding `Player.speed` and `Player.gravity`, which then raise `ValueError` |
+| `rp_touch` | `race_start`, `race_checkpoint` and `race_finish` |
+| `hurt_touch`, `target_laser_think` | `qlx_fpsNormaliseDamage`, for that one of the two |
+| `TossClientItems` | `player_items_toss` |
+| `STAT_AddPlayerMedalStat` | `medal` |
+| `STAT_AddCTFFlagStat` | `flag_status` |
 
 `sv` is the other thing that can fail without stopping the server. Nothing exports it, so it is
 derived by following `SV_GetConfigstring`'s read of `sv.configstrings` back to the front of the
