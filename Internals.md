@@ -12,14 +12,14 @@ Two sets of asserts pin them:
 
 | Assert | Checks | Fails when |
 | --- | --- | --- |
-| `_Static_assert(offsetof(...))` in `python_objects.c`, one per struct across eighteen | `engine_fields.h` against `quake_common.h` | A field is added, removed or reordered without regenerating |
-| `_Static_assert` at the end of each struct in `quake_common.h` | `quake_common.h` against the disassembly of build 1069 | A Quake Live update moves something |
+| `_Static_assert(offsetof(...))` in `python_objects.c`, one per struct across eighteen | `engine_fields.h` against the engine headers | A field is added, removed or reordered without regenerating |
+| `_Static_assert` at the end of each struct in `src/engine/` | The engine headers against the disassembly of build 1069 | A Quake Live update moves something |
 
 The first fails the build naming the Python attribute that would have started reading its
 neighbour. The second is the one place a QL update has to be answered by hand.
 
 Regenerate after touching the method table, a struct-sequence description, the
-`PyModule_AddIntMacro` block, or any struct in `quake_common.h`:
+`PyModule_AddIntMacro` block, or any struct in `src/engine/`:
 
 ```
 python3 tools/gen_stub.py            # python/_minqlxtended.pyi and the package import block
