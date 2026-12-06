@@ -130,6 +130,8 @@ Several things assume 25 ms frames, and minqlxtended covers these:
 
 With `sv_lanForceRate 1`, the default, every client is sent a snapshot each frame. With `0` the engine holds snapshots back to fit each client's `rate`, which at these frame rates is most of them, and a warning is printed when `sv_fps` goes above 40.
 
+**Time nudge.** A client with a negative `cl_timeNudge` (down to -20), or with `cl_autoTimeNudge 1`, which uses minus half its ping, runs its clock that many milliseconds ahead. The client keeps its clock about 5 ms behind the newest snapshot before the nudge, so a nudge past -5 puts it beyond the newest snapshot, where other players are extrapolated from their velocity. That extrapolation stops after one frame, `1000 / sv_fps` ms, and the player is held still until the next snapshot. At 40 the limit is 25 ms and no nudge reaches it. At 80 it is 12 ms and a nudge beyond about -17 does. At 125 it is 8 ms and a nudge beyond about -13 does. A client past the limit sees other players move in steps, which looks like a trail of models behind a fast player. Bringing `cl_timeNudge` closer to 0 on that client removes it: about -10 at 125, about -14 at 80, a little less on a jittery connection.
+
 `qlx_fps` prints the frame length, the real rate, how far antilag reaches, and for each client its rate and how many of its messages were held back. `qlx_fps reset` zeroes the counts.
 
 **How far up it can go.** Nothing in the engine stops at 250: `sv_fps 500` runs 2 ms frames and `1000` runs 1 ms. What limits it is delta compression. The server keeps 32 snapshots for each client and compresses a new one against one the client has acknowledged, as long as that one is under 29 snapshots old. A client whose answer takes longer is sent every snapshot in full, several times the size.
@@ -156,7 +158,8 @@ The game works out footsteps from whole milliseconds, so a client above 333 fps,
 `sv_fps` 500 or 1000, never makes one. With `qlx_footstepFix 1` the server keeps the fraction
 the game throws away and sends the step itself, at the pace of a 125 fps client. Other players
 hear it. A stock 250 fps client still steps a third slower than a 125 fps one, as it always
-has.
+has. The fix follows the game's own rules for when a step is made: none with `dmflags 32`,
+none for a player holding the Scout rune, and none while walking, crouched or barely moving.
 
 ### Client input limits
 
