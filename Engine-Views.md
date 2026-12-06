@@ -96,6 +96,75 @@ solid or visible entity needs before clients see it in the new position. Spawn p
 need relinking. QL re-scans the spawn classnames by name on every spawn and reads only
 `s.origin`, `s.angles` and `spawnflags`.
 
+### Missiles, traces and damage
+
+```python
+rocket = minqlxtended.fire_missile("rocket", origin, direction, owner=-1)
+rocket.s.pos_base, rocket.s.pos_delta, rocket.s.pos_time = here, velocity, minqlxtended.level.time
+
+hit = minqlxtended.trace(eye, target, None, None, player.id)      # fraction, end, normal, entity
+minqlxtended.damage(player.id, 25, mod=minqlxtended.Mod.LAVA)
+minqlxtended.radius_damage(origin, 100, 150)
+minqlxtended.teleport(player.id, origin, angles)
+minqlxtended.temp_entity(minqlxtended.EntityEvent.PLAYER_TELEPORT_IN, origin)
+```
+
+| Call | What it does |
+| --- | --- |
+| `fire_missile(kind, origin, direction, owner=-1)` | Launches a `rocket`, `grenade`, `plasma`, `bfg`, `nail` or `prox` with the weapon's own speed and damage, and returns its `Entity`. Write `s.pos_base`, `s.pos_delta` and `s.pos_time` each frame to steer it, and `damage`, `splash_damage` and `nextthink` to change what it does and when it bursts |
+| `trace(start, end, mins=None, maxs=None, skip=-1, mask=MASK_SHOT)` | Sweeps a point or a box and returns a `TraceResult`: `fraction`, `end`, `normal`, `entity`, `surface_flags`, `contents`, `all_solid`, `start_solid` |
+| `damage(target, amount, attacker=-1, inflictor=-1, direction=None, point=None, flags=0, mod=0)` | Damage through the game's own armour, knockback and kill handling |
+| `radius_damage(origin, amount, radius, attacker=-1, ignore=-1, mod=0)` | Splash damage at a point. Returns how many entities it hit |
+| `teleport(client_id, origin, angles)` | The game's teleport, with the flash at both ends and the telefrag |
+| `temp_entity(event, origin, event_parm=0)` | A one-shot event at a point, such as an explosion |
+| `spawn_item(item_id, x, y, z, velocity=None)` | An item, thrown when you give it a velocity |
+
+All of them run on the game thread only.
+
+### Scripted entities
+
+`think`, `touch`, `use`, `pain`, `die`, `reached` and `blocked` on an `Entity` take a Python
+function. The game calls it where it would have called its own.
+
+```python
+def think(turret):
+    turret.nextthink = minqlxtended.level.time + 500      # or it never runs again
+    ...
+
+def touch(gate, other):
+    if other.number < minqlxtended.MAX_CLIENTS:
+        minqlxtended.teleport(other.number, far_side, (0, 90, 0))
+
+body = minqlxtended.spawn_item(minqlxtended.ModelIndex.PLASMAGUN, x, y, z)
+body.touch = None            # an item with no touch can't be picked up
+body.think = think
+body.nextthink = minqlxtended.level.time + 1000
+```
+
+| Field | Called with |
+| --- | --- |
+| `think` | `(self)` when `level.time` reaches `nextthink` |
+| `touch` | `(self, other)` |
+| `use` | `(self, other, activator)` |
+| `pain` | `(self, attacker, damage)` |
+| `die` | `(self, inflictor, attacker, damage, mod)` |
+| `reached` | `(self)` |
+| `blocked` | `(self, other)` |
+
+Reading the field gives your function back. Assigning `None` or another entity's value
+works too. A function that raises is logged and taken off that entity. When the entity is
+freed or the map ends the function is dropped, so you keep nothing to clean up.
+
+These run inside the game's frame, the same place the native events do. Don't change the map
+or call `map_restart` from one.
+
+### Models and sounds
+
+`minqlxtended.model_index(name)` and `minqlxtended.sound_index(name)` find a model or sound in
+the tables the game sends to clients, or add it in the first free slot, and return the number
+to put in `Entity.s.modelindex` or an event's parameter. `play_sound_at(origin, name)` plays a
+sound at a point and `play_sound_on(entity, name)` plays one that follows an entity.
+
 ### server and server_static
 
 The dedicated server's own state. Eleven fields on `server`, five on `server_static`.
